@@ -1,4 +1,6 @@
 
+/* General page styling */
+
 .comparison-description {
   color: #475569;
   font-size: 16px;
@@ -13,42 +15,174 @@
   margin-bottom: 24px;
 }
 
+/* Category warning */
+
+.comparison-category-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: #fffbeb;
+  border: 1px solid #e7c77d;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.comparison-warning-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #92400e;
+  border-radius: 50%;
+  color: #92400e;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.comparison-warning-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.comparison-warning-content h2 {
+  color: #78350f;
+  font-size: 20px;
+  line-height: 1.4;
+  margin: 0 0 10px;
+}
+
+.comparison-warning-content p {
+  color: #78350f;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.comparison-warning-button {
+  background: #ffffff;
+  border: 1px solid #b45309;
+  border-radius: 8px;
+  color: #92400e;
+  min-height: 48px;
+  padding: 12px 20px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.comparison-warning-button:hover {
+  background: #fef3c7;
+}
+
+/* Product summary layout */
+
 .comparison-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px 20px;
   margin-bottom: 28px;
 }
 
 .comparison-product {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 24px;
   min-width: 0;
   overflow-wrap: anywhere;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+/* Product information */
+
+.comparison-product-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.comparison-category {
+  display: inline-block;
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 14px;
 }
 
 .comparison-product h2 {
   color: #1e293b;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.4;
   margin: 0 0 8px;
 }
 
 .comparison-store {
   color: #475569;
-  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Price and rating sections */
+
+.comparison-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.comparison-metric-label {
+  color: #475569;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .comparison-price {
   color: #1e293b;
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 700;
-  margin-bottom: 8px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e293b;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-star {
+  color: #b45309;
+  font-size: 24px;
+}
+
+.comparison-metric-note {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
 }
 
 .comparison-highlight {
@@ -60,37 +194,53 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
-  margin-bottom: 8px;
 }
 
-.comparison-rating {
-  color: #92400e;
-  font-size: 18px;
-  font-weight: 600;
-  margin-top: 16px;
-  margin-bottom: 8px;
+.comparison-neutral {
+  color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Availability */
+
+.comparison-availability {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .comparison-in-stock {
   color: #166534;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.5;
 }
 
 .comparison-out-of-stock {
   color: #b91c1c;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.5;
 }
+
+/* Product action */
 
 .comparison-select-button {
   width: 100%;
-  margin-top: auto;
+  min-height: 48px;
+  align-self: end;
 }
+
+/* Product features */
 
 .comparison-features {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 24px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
 .comparison-toolbar {
@@ -122,6 +272,8 @@
   accent-color: #334155;
   cursor: pointer;
 }
+
+/* Comparison table */
 
 .comparison-table-container {
   overflow-x: auto;
@@ -177,6 +329,8 @@
   margin-top: 4px;
 }
 
+/* Keyboard accessibility */
+
 .comparison-page button:focus-visible,
 .comparison-filter input:focus-visible,
 .comparison-table-container:focus-visible {
@@ -184,9 +338,24 @@
   outline-offset: 4px;
 }
 
+/* Fallback for older browsers */
+
+@supports not (grid-template-rows: subgrid) {
+  .comparison-product {
+    grid-row: auto;
+    grid-template-rows: minmax(150px, auto) auto auto 60px auto;
+  }
+
+  .comparison-metric {
+    min-height: 110px;
+  }
+}
+
+/* Responsive layout */
+
 @media (max-width: 600px) {
   .comparison-summary {
-    gap: 10px;
+    gap: 12px 10px;
   }
 
   .comparison-product {
@@ -194,14 +363,60 @@
   }
 
   .comparison-product h2 {
-    font-size: 17px;
+    font-size: 18px;
+  }
+
+  .comparison-store {
+    font-size: 14px;
   }
 
   .comparison-price {
-    font-size: 24px;
+    font-size: 26px;
+  }
+
+  .comparison-rating {
+    font-size: 20px;
+  }
+
+  .comparison-star {
+    font-size: 20px;
+  }
+
+  .comparison-highlight,
+  .comparison-neutral {
+    font-size: 13px;
+  }
+
+  .comparison-metric-label {
+    font-size: 14px;
   }
 
   .comparison-features {
     padding: 16px;
+  }
+
+  .comparison-category-warning {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .comparison-warning-content h2 {
+    font-size: 18px;
+  }
+
+  .comparison-warning-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .comparison-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparison-product {
+    grid-row: auto;
+    grid-template-rows: auto;
+    gap: 16px;
   }
 }

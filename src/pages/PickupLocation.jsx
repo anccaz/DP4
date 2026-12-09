@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { styles } from "../styles/styles";
 
@@ -261,27 +260,50 @@ export default function PickupLocation({
         </div>
       </div>
 
+      {!selectedStore && (
+        <p
+          style={{
+            fontSize: "15px",
+            fontWeight: "600",
+            color: "#475569",
+            marginTop: "28px",
+            marginBottom: "12px",
+          }}
+        >
+          Please select a pickup location to continue.
+        </p>
+      )}
+
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
           gap: "12px",
-          marginTop: "28px",
+          marginTop: selectedStore ? "28px" : "0",
         }}
       >
         <button
           type="button"
           disabled={!selectedStore}
           onClick={handleContinue}
-          style={{
-            ...styles.yellowBtn,
-            fontSize: "17px",
-            padding: "16px 28px",
-            opacity: selectedStore ? 1 : 0.55,
-            cursor: selectedStore
-              ? "pointer"
-              : "not-allowed",
-          }}
+          style={
+            selectedStore
+              ? {
+                  ...styles.yellowBtn,
+                  fontSize: "17px",
+                  padding: "16px 28px",
+                  cursor: "pointer",
+                }
+              : {
+                  ...styles.grayBtn,
+                  fontSize: "17px",
+                  padding: "16px 28px",
+                  backgroundColor: "#f8fafc",
+                  color: "#94a3b8",
+                  border: "1px solid #cbd5e1",
+                  cursor: "not-allowed",
+                }
+          }
         >
           Review Order
         </button>

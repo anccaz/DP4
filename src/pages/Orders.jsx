@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { styles } from "../styles/styles";
 
@@ -33,19 +32,69 @@ export default function Orders({
     return true;
   });
 
-  const getStatusColor = (status) => {
+  const getDeliveryBadgeStyle = (status) => {
     switch (status) {
       case "Delivered":
-        return "#15803d";
+        return { backgroundColor: "#dcfce7", color: "#15803d" };
       case "Pending Pickup":
-        return "#92400e";
+        return { backgroundColor: "#fef3c7", color: "#92400e" };
       case "Pending Delivery":
-        return "#1d4ed8";
+        return { backgroundColor: "#dbeafe", color: "#1d4ed8" };
       case "Cancelled":
-        return "#64748b";
+        return { backgroundColor: "#f1f5f9", color: "#475569" };
       default:
-        return "#475569";
+        return { backgroundColor: "#f1f5f9", color: "#475569" };
     }
+  };
+
+  const getReturnStatusInfo = (order) => {
+    if (order.status === "Cancelled") {
+      return {
+        label: "Ineligible (Order Cancelled)",
+        badgeStyle: { backgroundColor: "#f1f5f9", color: "#64748b" },
+        nextStep: "No action needed. This order was cancelled and will not be billed or delivered.",
+        eligibility: "Not eligible for return.",
+      };
+    }
+
+    if (
+      order.status === "Pending Delivery" ||
+      order.status === "Pending Pickup"
+    ) {
+      return {
+        label: "Not Yet Eligible",
+        badgeStyle: { backgroundColor: "#f1f5f9", color: "#475569" },
+        nextStep:
+          order.status === "Pending Pickup"
+            ? "Wait for store pickup readiness, or click Mark as Delivered to simulate pickup completion."
+            : "Wait for your package to arrive, or click Mark as Delivered to simulate delivery.",
+        eligibility: "Returns become available once the order is marked Delivered.",
+      };
+    }
+
+    if (order.returnInitiated) {
+      const isPickup = order.returnMethod === "Courier Pickup";
+      return {
+        label: `Return Slip Ready (${order.returnMethod})`,
+        badgeStyle: { backgroundColor: "#ffedd5", color: "#9a3412" },
+        nextStep: isPickup
+          ? "Print your return slip, attach it to the outside of your sealed box, and place it by your front door for scheduled carrier pickup."
+          : "Print your return slip (or open it on your device) and bring the item to any participating Sample Store counter for an immediate refund.",
+        eligibility: order.returnDeadline
+          ? `Complete drop-off or carrier pickup by ${order.returnDeadline}.`
+          : "Return authorized. Complete handoff within 30 days.",
+      };
+    }
+
+    return {
+      label: "No Return Requested",
+      badgeStyle: { backgroundColor: "#e2e8f0", color: "#334155" },
+      nextStep:
+        "No action needed unless you wish to return this item. Select Start a Return to choose a return method and generate your return slip.",
+      eligibility: order.returnDeadline
+        ? `Eligible for a full refund through ${order.returnDeadline}.`
+        : "Eligible for return within 30 days of delivery.",
+    };
   };
 
   const handleConfirmCancellation = () => {
@@ -67,7 +116,7 @@ export default function Orders({
           marginBottom: "24px",
         }}
       >
-        View your orders, check their status, and manage
+        View your orders, check delivery and return statuses, and manage
         your purchases.
       </p>
 
@@ -149,6 +198,7 @@ export default function Orders({
               !order.returnInitiated;
 
             const hasReturn = Boolean(order.returnInitiated);
+            const returnInfo = getReturnStatusInfo(order);
 
             return (
               <article
@@ -159,7 +209,7 @@ export default function Orders({
                   borderRadius: "12px",
                   padding: "24px",
                   display: "flex",
-                  alignItems: "center",
+                  alignItems: "flex-start",
                   justifyContent: "space-between",
                   flexWrap: "wrap",
                   gap: "20px",
@@ -170,8 +220,8 @@ export default function Orders({
                   style={{
                     display: "flex",
                     gap: "20px",
-                    alignItems: "center",
-                    flex: "1 1 300px",
+                    alignItems: "flex-start",
+                    flex: "1 1 340px",
                   }}
                 >
                   <div
@@ -194,18 +244,25 @@ export default function Orders({
                     PRODUCT
                   </div>
 
-                  <div>
+                  <div style={{ flex: 1 }}>
                     <h3
                       style={{
                         fontSize: "19px",
                         fontWeight: "700",
-                        margin: "0 0 8px",
+                        margin: "0 0 6px",
                       }}
                     >
                       {order.productName}
                     </h3>
+
                     {order.quantity != null && (
-                      <p style={{ color: "#475569" }}>
+                      <p
+                        style={{
+                          color: "#475569",
+                          fontSize: "14px",
+                          margin: "0 0 6px",
+                        }}
+                      >
                         Quantity: {order.quantity}
                         {order.size && ` · Size: ${order.size}`}
                         {order.color && ` · Color: ${order.color}`}
@@ -216,45 +273,63 @@ export default function Orders({
                       style={{
                         fontSize: "14px",
                         color: "#64748b",
-                        margin: "0 0 8px",
+                        margin: "0 0 12px",
                         overflowWrap: "anywhere",
                       }}
                     >
                       Order {order.id} • {order.store}
                     </p>
 
-                    <p
+                    {/* Distinct Delivery Status vs. Return Status Badges */}
+                    <div
                       style={{
-                        fontSize: "16px",
-                        fontWeight: "700",
-                        color: getStatusColor(order.status),
-                        margin: "0 0 8px",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        marginBottom: "14px",
                       }}
                     >
-                      Status: {order.status}
-                    </p>
+                      <span
+                        style={{
+                          ...getDeliveryBadgeStyle(order.status),
+                          padding: "5px 12px",
+                          borderRadius: "6px",
+                          fontSize: "13px",
+                          fontWeight: "700",
+                        }}
+                      >
+                        Delivery Status:{" "}
+                        {order.status === "Delivered" && order.deliveryDate
+                          ? order.deliveryDate
+                          : order.status}
+                      </span>
+
+                      <span
+                        style={{
+                          ...returnInfo.badgeStyle,
+                          padding: "5px 12px",
+                          borderRadius: "6px",
+                          fontSize: "13px",
+                          fontWeight: "700",
+                        }}
+                      >
+                        Return Status: {returnInfo.label}
+                      </span>
+                    </div>
 
                     {order.isDemo ? (
-                      <>
+                      <div style={{ marginBottom: "12px" }}>
                         <p
                           style={{
                             fontSize: "14px",
-                            margin: "0 0 8px",
+                            margin: "0 0 4px",
                           }}
                         >
                           Fulfillment:{" "}
                           {order.method === "pickup"
                             ? "Local Pickup"
-                            : "Online Delivery"}
-                        </p>
-
-                        <p
-                          style={{
-                            fontSize: "14px",
-                            margin: "0 0 8px",
-                          }}
-                        >
-                          Order Date:{" "}
+                            : "Online Delivery"}{" "}
+                          • Order Date:{" "}
                           {order.createdAt
                             ? new Date(
                                 order.createdAt
@@ -283,116 +358,54 @@ export default function Orders({
                             style={{
                               color: "#64748b",
                               fontSize: "13px",
-                              marginTop: "6px",
+                              margin: "4px 0 0",
                             }}
                           >
                             Shipping and tax not included.
                           </p>
                         )}
-
-                        {order.deliveryDate && (
-                          <p
-                            style={{
-                              color: "#15803d",
-                              fontSize: "13px",
-                              marginTop: "8px",
-                            }}
-                          >
-                            {order.deliveryDate}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <p
-                          style={{
-                            fontSize: "14px",
-                            margin: "0 0 8px",
-                          }}
-                        >
-                          {order.deliveryDate}
-                        </p>
-
-                        <p
-                          style={{
-                            fontSize: "14px",
-                            fontWeight: "600",
-                            margin: 0,
-                          }}
-                        >
-                          Total Paid: {formatPrice(order.totalPaid)}
-                        </p>
-                      </>
-                    )}
-
-                    {hasReturn && (
-                      <div
-                        style={{
-                          marginTop: "12px",
-                          padding: "10px",
-                          backgroundColor: "#fffbeb",
-                          border: "1px solid #fde68a",
-                          borderRadius: "8px",
-                        }}
-                      >
-                        <p
-                          style={{
-                            color: "#92400e",
-                            fontSize: "14px",
-                            fontWeight: "700",
-                            margin: "0 0 5px",
-                          }}
-                        >
-                          Return Requested
-                        </p>
-
-                        <p
-                          style={{
-                            color: "#475569",
-                            fontSize: "13px",
-                            margin: 0,
-                          }}
-                        >
-                          Method: {order.returnMethod}
-                        </p>
-
-                        {order.returnReference && (
-                          <p
-                            style={{
-                              color: "#475569",
-                              fontSize: "13px",
-                              margin: "5px 0 0",
-                              overflowWrap: "anywhere",
-                            }}
-                          >
-                            Reference: {order.returnReference}
-                          </p>
-                        )}
                       </div>
-                    )}
-
-                    {order.status === "Cancelled" && (
+                    ) : (
                       <p
                         style={{
-                          fontSize: "13px",
-                          color: "#64748b",
+                          fontSize: "14px",
+                          fontWeight: "600",
+                          margin: "0 0 12px",
                         }}
                       >
-                        This order is not eligible for return.
+                        Total Paid: {formatPrice(order.totalPaid)}
                       </p>
                     )}
 
-                    {isPending && (
+                    {/* Clear Next Steps & Return Eligibility Box */}
+                    <div
+                      style={{
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "8px",
+                        padding: "12px 14px",
+                        fontSize: "14px",
+                        color: "#1e293b",
+                        lineHeight: "1.5",
+                      }}
+                    >
+                      <p style={{ margin: "0 0 4px" }}>
+                        <strong>Next Step:</strong> {returnInfo.nextStep}
+                      </p>
                       <p
                         style={{
+                          margin: 0,
                           fontSize: "13px",
-                          color: "#64748b",
-                          marginTop: "10px",
+                          color: "#475569",
                         }}
                       >
-                        Returns become available after delivery.
+                        <strong>Return Eligibility:</strong>{" "}
+                        {returnInfo.eligibility}
+                        {hasReturn && order.returnReference
+                          ? ` (RMA Reference: ${order.returnReference})`
+                          : ""}
                       </p>
-                    )}
+                    </div>
                   </div>
                 </div>
 
@@ -401,7 +414,7 @@ export default function Orders({
                     display: "flex",
                     flexDirection: "column",
                     gap: "10px",
-                    minWidth: "170px",
+                    minWidth: "175px",
                   }}
                 >
                   {canReturn && (
@@ -410,7 +423,7 @@ export default function Orders({
                       style={styles.yellowBtn}
                       onClick={() => onStartReturn(order.id)}
                     >
-                      Return Purchase
+                      Start a Return
                     </button>
                   )}
 

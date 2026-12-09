@@ -21,8 +21,13 @@ const PICKUP_STORES = [
   },
 ];
 
+function calculatePickupDate(days) {
+  return new Date(Date.now() + days * 86400000).toISOString();
+}
+
 export default function PickupLocation({
   selectedProduct,
+  checkoutItem,
   initialStoreId = null,
   onContinue,
   setCurrentView,
@@ -42,9 +47,8 @@ export default function PickupLocation({
 
     onContinue({
       ...selectedStore,
-      pickupDate: new Date(
-        Date.now() + selectedStore.pickupDays * 86400000
-      ).toISOString(),
+      name: selectedStore.name.replace("Best Shoes", selectedProduct.store),
+      pickupDate: calculatePickupDate(selectedStore.pickupDays),
     });
   };
 
@@ -65,7 +69,7 @@ export default function PickupLocation({
         }}
       >
         Select the store where you would like to
-        collect your order.
+        collect your order. Pickup locations are examples for this demo.
       </p>
 
       <div
@@ -86,9 +90,12 @@ export default function PickupLocation({
         <p style={{ color: "#64748b" }}>
           Sold by {selectedProduct.store}
         </p>
+        <p>Quantity: {checkoutItem?.quantity ?? 1}</p>
+        {checkoutItem?.size && <p>Size: {checkoutItem.size}</p>}
+        {checkoutItem?.color && <p>Color: {checkoutItem.color}</p>}
 
         <strong style={{ fontSize: "26px" }}>
-          {formatPrice(selectedProduct.price)}
+          {formatPrice(checkoutItem?.lineTotal ?? selectedProduct.price)}
         </strong>
       </div>
 
@@ -150,7 +157,7 @@ export default function PickupLocation({
                     margin: 0,
                   }}
                 >
-                  {store.name}
+                  {store.name.replace("Best Shoes", selectedProduct.store)}
                 </h3>
 
                 <span
@@ -227,7 +234,7 @@ export default function PickupLocation({
         <p style={{ fontSize: "16px" }}>
           <strong>Selected Store:</strong>{" "}
           {selectedStore
-            ? selectedStore.name
+            ? selectedStore.name.replace("Best Shoes", selectedProduct.store)
             : "Choose a store above"}
         </p>
 
@@ -249,7 +256,7 @@ export default function PickupLocation({
         >
           <span>Total Before Tax</span>
           <span>
-            {formatPrice(selectedProduct.price)}
+            {formatPrice(checkoutItem?.lineTotal ?? selectedProduct.price)}
           </span>
         </div>
       </div>

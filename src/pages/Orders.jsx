@@ -204,6 +204,13 @@ export default function Orders({
                     >
                       {order.productName}
                     </h3>
+                    {order.quantity != null && (
+                      <p style={{ color: "#475569" }}>
+                        Quantity: {order.quantity}
+                        {order.size && ` · Size: ${order.size}`}
+                        {order.color && ` · Color: ${order.color}`}
+                      </p>
+                    )}
 
                     <p
                       style={{

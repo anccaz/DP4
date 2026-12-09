@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { PRODUCTS } from "./data/products";
 import { styles } from "./styles/styles";
@@ -24,6 +23,13 @@ import ReturnConfirmation from "./pages/ReturnConfirmation";
 import Settings from "./pages/Settings";
 import { TEXT_SIZES } from "./data/settings";
 import Header from "./components/Header";
+import ShoppingCart from "./pages/ShoppingCart";
+import { MAX_QUANTITY } from "./data/productOptions";
+import {
+  CART_KEY, cartItemId, validateCartItem, normalizeCart,
+  addCartItem, updateCartQuantity, removeCartItem, getCartSummary,
+  hasFreeShipping,
+} from "./utils/cart";
 
 const ORDERS_KEY = "shopping-hub-demo-orders";
 const SAMPLE_ORDER_KEY = "shopping-hub-sample-orders";
@@ -73,6 +79,7 @@ const VALID_VIEWS = [
   "login",
   "search",
   "details",
+  "cart",
   "buyingOptions",
   "pickupLocation",
   "deliveryAddress",
@@ -87,6 +94,10 @@ const VALID_VIEWS = [
   "return",
   "returnConfirm",
   "settings",
+];
+
+const CHECKOUT_VIEWS = [
+  "buyingOptions", "pickupLocation", "deliveryAddress", "orderReview",
 ];
 
 function loadSaved(key, defaults) {
@@ -124,6 +135,7 @@ function loadNavigation() {
   const defaults = {
     currentView: "home",
     selectedProductId: PRODUCTS[0].id,
+    checkoutItemId: null,
     activeOrderId: null,
     fulfillmentMethod: null,
     selectedReturnOrderId: null,
@@ -143,6 +155,8 @@ function loadNavigation() {
         ? parsed.currentView
         : "home",
       selectedProductId: parsed.selectedProductId,
+      checkoutItemId: typeof parsed.checkoutItemId === "string"
+        ? parsed.checkoutItemId : null,
       activeOrderId: parsed.activeOrderId ?? null,
       fulfillmentMethod: parsed.fulfillmentMethod ?? null,
       selectedReturnOrderId: parsed.selectedReturnOrderId ?? null,
@@ -207,6 +221,52 @@ export default function App() {
       ) || PRODUCTS[0]
   );
 
+  // Shopping cart
+  const [cartItems, setCartItems] = useState(() =>
+    normalizeCart(loadArray(CART_KEY))
+  );
+  const [cartMessage, setCartMessage] = useState("");
+  const cartSummary = getCartSummary(cartItems);
+  const [checkoutItemId, setCheckoutItemId] = useState(
+    initialNavigation.checkoutItemId
+  );
+  const checkoutItem = cartSummary.lines.find(
+    (line) => line.id === checkoutItemId && line.productId === selectedProduct.id
+  );
+  const validCheckout = Boolean(checkoutItem && validateCartItem(checkoutItem));
+
+  useEffect(() => {
+    save(CART_KEY, cartItems);
+  }, [cartItems]);
+
+  const handleAddToCart = (selection) => {
+    const item = validateCartItem(selection);
+    if (!item) return;
+    const existing = cartItems.find(
+      (entry) => cartItemId(entry) === cartItemId(item)
+    );
+    const remaining = MAX_QUANTITY - (existing?.quantity ?? 0);
+    setCartItems((previous) => addCartItem(previous, item));
+    setCartMessage(
+      remaining <= 0
+        ? `This option is already at the maximum of ${MAX_QUANTITY} items.`
+        : remaining < item.quantity
+          ? `Added ${remaining} more. The maximum per option is ${MAX_QUANTITY}.`
+          : "Product added to your cart."
+    );
+    setCurrentView("cart");
+  };
+
+  const handleCartQuantityChange = (id, quantity) => {
+    setCartItems((previous) => updateCartQuantity(previous, id, quantity));
+    setCartMessage("");
+  };
+
+  const handleRemoveCartItem = (id) => {
+    setCartItems((previous) => removeCartItem(previous, id));
+    setCartMessage("Product removed from your cart.");
+  };
+
   // Buying and checkout
   const [fulfillmentMethod, setFulfillmentMethod] = useState(
     initialNavigation.fulfillmentMethod
@@ -220,6 +280,19 @@ export default function App() {
   const [deliveryAddress, setDeliveryAddress] = useState(
     initialNavigation.deliveryAddress
   );
+
+  const handleCheckoutItem = (id) => {
+    const line = cartSummary.lines.find((item) => item.id === id);
+    if (!line || !validateCartItem(line)) return;
+    setCheckoutItemId(line.id);
+    setSelectedProduct(line.product);
+    setFulfillmentMethod(null);
+    setActiveOrderId(null);
+    setPendingPickupStore(null);
+    setDeliveryAddress({ ...EMPTY_ADDRESS });
+    setCartMessage("");
+    setCurrentView("buyingOptions");
+  };
 
   // Comparison
   const [selectedForCompare, setSelectedForCompare] = useState(
@@ -324,6 +397,7 @@ export default function App() {
         JSON.stringify({
           currentView,
           selectedProductId: selectedProduct.id,
+          checkoutItemId,
           activeOrderId,
           fulfillmentMethod,
           selectedReturnOrderId,
@@ -339,6 +413,7 @@ export default function App() {
   }, [
     currentView,
     selectedProduct,
+    checkoutItemId,
     activeOrderId,
     fulfillmentMethod,
     selectedReturnOrderId,
@@ -350,28 +425,41 @@ export default function App() {
 
   // Validate navigation state restored after a refresh
   useEffect(() => {
+    let timeoutId;
+
+    const redirect = (view) => {
+      timeoutId = setTimeout(() => setCurrentView(view), 0);
+    };
+
+    const cleanup = () => clearTimeout(timeoutId);
+
+    if (CHECKOUT_VIEWS.includes(currentView) && !validCheckout) {
+      redirect("cart");
+      return cleanup;
+    }
+
     if (
       currentView === "orderConfirmation" &&
       (!activeOrder || !fulfillmentMethod)
     ) {
-      setCurrentView("orders");
-      return;
+      redirect("orders");
+      return cleanup;
     }
 
     if (
       currentView === "deliveryAddress" &&
       fulfillmentMethod !== "delivery"
     ) {
-      setCurrentView("buyingOptions");
-      return;
+      redirect("buyingOptions");
+      return cleanup;
     }
 
     if (
       currentView === "pickupLocation" &&
       fulfillmentMethod !== "pickup"
     ) {
-      setCurrentView("buyingOptions");
-      return;
+      redirect("buyingOptions");
+      return cleanup;
     }
 
     if (currentView === "orderReview") {
@@ -387,8 +475,8 @@ export default function App() {
             isValidAddress(deliveryAddress));
 
       if (!ready) {
-        setCurrentView("buyingOptions");
-        return;
+        redirect("buyingOptions");
+        return cleanup;
       }
     }
 
@@ -396,8 +484,8 @@ export default function App() {
       ["return", "returnConfirm"].includes(currentView) &&
       !selectedReturnOrder
     ) {
-      setCurrentView("orders");
-      return;
+      redirect("orders");
+      return cleanup;
     }
 
     if (
@@ -405,8 +493,8 @@ export default function App() {
       selectedReturnOrder &&
       !selectedReturnOrder.returnInitiated
     ) {
-      setCurrentView("orders");
-      return;
+      redirect("orders");
+      return cleanup;
     }
 
     if (
@@ -414,10 +502,12 @@ export default function App() {
       selectedReturnOrder &&
       !isReturnEligible(selectedReturnOrder)
     ) {
-      setCurrentView("orders");
+      redirect("orders");
     }
+    return cleanup;
   }, [
     currentView,
+    validCheckout,
     activeOrder,
     fulfillmentMethod,
     pendingPickupStore,
@@ -428,6 +518,7 @@ export default function App() {
 
   const handleNavigation = (view) => {
     setLogoutMessage("");
+    if (!CHECKOUT_VIEWS.includes(view)) setCheckoutItemId(null);
 
     if (view === "home") {
       setSelectedForCompare([]);
@@ -478,6 +569,7 @@ export default function App() {
   };
 
   const handleSelectProduct = (product) => {
+    setCheckoutItemId(null);
     setSelectedProduct(product);
     setFulfillmentMethod(null);
     setActiveOrderId(null);
@@ -621,7 +713,7 @@ export default function App() {
 
   // Checkout: select a fulfillment method
   const handleBuyingOptionContinue = (method) => {
-    if (!selectedProduct.inStock) return;
+    if (!validCheckout || !selectedProduct.inStock) return;
 
     if (method === "pickup" && selectedProduct.localPickup) {
       setFulfillmentMethod("pickup");
@@ -642,6 +734,7 @@ export default function App() {
   // Checkout: select a pickup location
   const handlePickupLocationContinue = (store) => {
     if (
+      !validCheckout ||
       !store ||
       !selectedProduct.inStock ||
       !selectedProduct.localPickup
@@ -657,6 +750,7 @@ export default function App() {
   // Checkout: provide a delivery address
   const handleDeliveryAddressContinue = (address) => {
     if (
+      !validCheckout ||
       !selectedProduct.inStock ||
       !selectedProduct.onlineDelivery ||
       !isValidAddress(address)
@@ -680,7 +774,7 @@ export default function App() {
 
   // Create the order only after explicit confirmation
   const handlePlaceOrder = () => {
-    if (!selectedProduct.inStock) return;
+    if (!validCheckout || !selectedProduct.inStock) return;
 
     const isPickup = fulfillmentMethod === "pickup";
     const isDelivery = fulfillmentMethod === "delivery";
@@ -702,9 +796,7 @@ export default function App() {
       return;
     }
 
-    const freeShipping = selectedProduct.shipping
-      .toLowerCase()
-      .includes("free");
+    const freeShipping = hasFreeShipping(selectedProduct, checkoutItem.lineTotal);
 
     const shippingCost =
       isPickup || freeShipping ? 0 : null;
@@ -712,7 +804,7 @@ export default function App() {
     const total =
       shippingCost === null
         ? null
-        : selectedProduct.price + shippingCost;
+        : checkoutItem.lineTotal + shippingCost;
 
     const newOrder = {
       id: `SH-${Date.now()}-${Math.floor(
@@ -721,7 +813,11 @@ export default function App() {
       productId: selectedProduct.id,
       productName: selectedProduct.name,
       store: selectedProduct.store,
-      itemPrice: selectedProduct.price,
+      itemPrice: checkoutItem.lineTotal,
+      unitPrice: selectedProduct.price,
+      quantity: checkoutItem.quantity,
+      size: checkoutItem.size,
+      color: checkoutItem.color,
       shippingCost,
       totalPaid: total,
       method: fulfillmentMethod,
@@ -745,6 +841,11 @@ export default function App() {
       newOrder,
       ...previous,
     ]);
+    setCartItems((previous) => removeCartItem(previous, checkoutItem.id));
+    setCheckoutItemId(null);
+    setCartMessage(cartSummary.lines.length > 1
+      ? "Order recorded. Remaining items are still in your cart."
+      : "Order recorded. Your cart is empty.");
     setActiveOrderId(newOrder.id);
     setCurrentView("orderConfirmation");
   };
@@ -782,6 +883,7 @@ export default function App() {
         setCurrentView={handleNavigation}
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
+        cartCount={cartSummary.count}
       />
 
       {logoutMessage && (
@@ -902,40 +1004,59 @@ export default function App() {
           <ProductDetails
             selectedProduct={selectedProduct}
             setCurrentView={handleNavigation}
+            onAddToCart={handleAddToCart}
           />
         )}
 
-        {currentView === "buyingOptions" && (
+        {currentView === "cart" && (
+          <ShoppingCart
+            summary={cartSummary}
+            message={cartMessage}
+            onQuantityChange={handleCartQuantityChange}
+            onRemove={handleRemoveCartItem}
+            onCheckout={handleCheckoutItem}
+            onContinueShopping={() => {
+              setCartMessage("");
+              handleNavigation("search");
+            }}
+          />
+        )}
+
+        {currentView === "buyingOptions" && validCheckout && (
           <BuyingOptions
             key={selectedProduct.id}
             selectedProduct={selectedProduct}
+            checkoutItem={checkoutItem}
             setCurrentView={handleNavigation}
             onContinue={handleBuyingOptionContinue}
           />
         )}
 
-        {currentView === "pickupLocation" && (
+        {currentView === "pickupLocation" && validCheckout && (
           <PickupLocation
             key={selectedProduct.id}
             selectedProduct={selectedProduct}
+            checkoutItem={checkoutItem}
             initialStoreId={pendingPickupStore?.id ?? null}
             onContinue={handlePickupLocationContinue}
             setCurrentView={handleNavigation}
           />
         )}
 
-        {currentView === "deliveryAddress" && (
+        {currentView === "deliveryAddress" && validCheckout && (
           <DeliveryAddress
             selectedProduct={selectedProduct}
+            checkoutItem={checkoutItem}
             initialAddress={deliveryAddress}
             onContinue={handleDeliveryAddressContinue}
             setCurrentView={handleNavigation}
           />
         )}
 
-        {currentView === "orderReview" && (
+        {currentView === "orderReview" && validCheckout && (
           <OrderReview
             selectedProduct={selectedProduct}
+            checkoutItem={checkoutItem}
             method={fulfillmentMethod}
             pickupStore={pendingPickupStore}
             deliveryAddress={deliveryAddress}
@@ -959,6 +1080,15 @@ export default function App() {
               onCancel={handleCancelConfirmation}
             />
           )}
+
+        {currentView === "orderConfirmation" && activeOrder && (
+          <div className="pickup-no-print" style={{ marginTop: "20px" }}>
+            <button type="button" style={styles.yellowBtn}
+              onClick={() => handleNavigation(cartSummary.count ? "cart" : "search")}>
+              {cartSummary.count ? `Return to Cart (${cartSummary.count})` : "Continue Shopping"}
+            </button>
+          </div>
+        )}
 
         {currentView === "ask" && (
           <Messages

@@ -1,8 +1,10 @@
 
 import { styles } from "../styles/styles";
+import { hasFreeShipping } from "../utils/cart";
 
 export default function OrderReview({
   selectedProduct,
+  checkoutItem,
   method,
   pickupStore,
   deliveryAddress,
@@ -11,14 +13,10 @@ export default function OrderReview({
 }) {
   const isPickup = method === "pickup";
 
-  const isFreeShipping = selectedProduct.shipping
-    .toLowerCase()
-    .includes("free");
-
-  const shippingCost =
-    isPickup || isFreeShipping ? 0 : null;
-
-  const productPrice = selectedProduct.price;
+  const quantity = checkoutItem?.quantity ?? 1;
+  const productPrice = checkoutItem?.lineTotal ?? selectedProduct.price;
+  const isFreeShipping = hasFreeShipping(selectedProduct, productPrice);
+  const shippingCost = isPickup || isFreeShipping ? 0 : null;
 
   const knownTotal =
     shippingCost === null
@@ -101,8 +99,10 @@ export default function OrderReview({
             color: "#64748b",
           }}
         >
-          Quantity: 1
+          Quantity: {quantity} · {formatPrice(selectedProduct.price)} each
         </p>
+        {checkoutItem?.size && <p>Size: {checkoutItem.size}</p>}
+        {checkoutItem?.color && <p>Color: {checkoutItem.color}</p>}
       </div>
 
       <div
@@ -218,7 +218,7 @@ export default function OrderReview({
             marginBottom: "14px",
           }}
         >
-          <span>Item Price</span>
+          <span>Item Subtotal</span>
           <strong>{formatPrice(productPrice)}</strong>
         </div>
 

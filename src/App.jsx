@@ -64,6 +64,7 @@ const SAMPLE_ORDER = {
   productName: "Comfort Walking Shoes",
   store: "Sample Store",
   deliveryDate: "Delivered October 10",
+  returnDeadline: "November 9, 2026",
   totalPaid: 59.99,
   status: "Delivered",
   returnInitiated: false,
@@ -179,10 +180,13 @@ function loadNavigation() {
   }
 }
 
+function canReturnOrder(order) {
+  return Boolean(order && order.status === "Delivered");
+}
+
 function isReturnEligible(order) {
   return Boolean(
-    order &&
-    order.status === "Delivered" &&
+    canReturnOrder(order) &&
     !order.returnInitiated
   );
 }
@@ -337,7 +341,7 @@ export default function App() {
     const existing = saved.find(
       (order) => order.id === SAMPLE_ORDER.id
     );
-    return [existing || SAMPLE_ORDER];
+    return [existing ? { ...SAMPLE_ORDER, ...existing } : SAMPLE_ORDER];
   });
 
   const [demoOrders, setDemoOrders] = useState(() =>
@@ -500,7 +504,7 @@ export default function App() {
     if (
       currentView === "return" &&
       selectedReturnOrder &&
-      !isReturnEligible(selectedReturnOrder)
+      !canReturnOrder(selectedReturnOrder)
     ) {
       redirect("orders");
     }
@@ -660,8 +664,23 @@ export default function App() {
     setCurrentView("returnConfirm");
   };
 
+  const handleChangeReturnMethod = (orderId = selectedReturnOrderId) => {
+    const order = orders.find(
+      (item) => item.id === orderId
+    );
+    if (!canReturnOrder(order)) return;
+
+    setSelectedReturnOrderId(order.id);
+    setSelectedReturnMethod(
+      order.returnMethod === "Courier Pickup"
+        ? "pickup"
+        : "drop-off"
+    );
+    setCurrentView("return");
+  };
+
   const handleConfirmReturn = () => {
-    if (!isReturnEligible(selectedReturnOrder)) return;
+    if (!canReturnOrder(selectedReturnOrder)) return;
 
     const orderId = selectedReturnOrder.id;
     const returnMethod =
@@ -669,18 +688,18 @@ export default function App() {
         ? "Store Drop-off"
         : "Courier Pickup";
 
-    const returnReference = `RMA-${Date.now()}-${Math.floor(
-      Math.random() * 10000
-    )}`;
-
     const updateOrder = (order) =>
-      order.id === orderId && isReturnEligible(order)
+      order.id === orderId && canReturnOrder(order)
         ? {
             ...order,
             returnInitiated: true,
             returnMethod,
-            returnReference,
-            returnRequestedAt: new Date().toISOString(),
+            returnReference:
+              order.returnReference ||
+              `RMA-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+            returnRequestedAt:
+              order.returnRequestedAt || new Date().toISOString(),
+            returnUpdatedAt: new Date().toISOString(),
           }
         : order;
 
@@ -694,6 +713,9 @@ export default function App() {
   };
 
   const handleMarkDelivered = (orderId) => {
+    const deadlineDate = new Date();
+    deadlineDate.setDate(deadlineDate.getDate() + 30);
+
     setDemoOrders((previous) =>
       previous.map((order) =>
         order.id === orderId &&
@@ -705,6 +727,7 @@ export default function App() {
               status: "Delivered",
               deliveryDate:
                 `Delivered ${new Date().toLocaleDateString()}`,
+              returnDeadline: deadlineDate.toLocaleDateString(),
             }
           : order
       )
@@ -1156,6 +1179,9 @@ export default function App() {
           selectedReturnOrder?.returnInitiated && (
             <ReturnConfirmation
               order={selectedReturnOrder}
+              onChangeReturnMethod={() =>
+                handleChangeReturnMethod(selectedReturnOrder.id)
+              }
               setCurrentView={handleNavigation}
             />
           )}

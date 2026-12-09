@@ -1,6 +1,8 @@
 
+import { useState } from "react";
 import { PRODUCTS } from "../data/products";
 import { styles } from "../styles/styles";
+import "./Comparison.css";
 
 export default function Comparison({
   selectedForCompare,
@@ -8,12 +10,32 @@ export default function Comparison({
   onRemoveProduct,
   setCurrentView,
 }) {
-  // Find the products the user selected
+  const [onlyDifferences, setOnlyDifferences] = useState(false);
+
   const comparedProducts = selectedForCompare
     .map((id) => PRODUCTS.find((product) => product.id === id))
     .filter(Boolean);
 
-  // Collect the specifications of both selected products
+  const canCompare = comparedProducts.length === 2;
+
+  const lowestPrice = Math.min(
+    ...comparedProducts.map((product) => product.price)
+  );
+
+  const highestPrice = Math.max(
+    ...comparedProducts.map((product) => product.price)
+  );
+
+  const highestRating = Math.max(
+    ...comparedProducts.map((product) => product.rating)
+  );
+
+  const lowestRating = Math.min(
+    ...comparedProducts.map((product) => product.rating)
+  );
+
+  const savings = highestPrice - lowestPrice;
+
   const specKeys = [
     ...new Set(
       comparedProducts.flatMap((product) =>
@@ -22,19 +44,10 @@ export default function Comparison({
     ),
   ];
 
-  // Information displayed in the comparison table
   const comparisonRows = [
-    {
-      label: "Price",
-      getValue: (product) => `$${product.price.toFixed(2)}`,
-    },
     {
       label: "Store",
       getValue: (product) => product.store,
-    },
-    {
-      label: "Rating",
-      getValue: (product) => `${product.rating} / 5`,
     },
     {
       label: "Availability",
@@ -45,38 +58,41 @@ export default function Comparison({
       label: "Shipping",
       getValue: (product) => product.shipping,
     },
-
-    // Add specifications such as weight and cushioning
+    {
+      label: "Local Pickup",
+      getValue: (product) =>
+        product.localPickup ? "Available" : "Not Available",
+    },
     ...specKeys.map((key) => ({
       label: key
         .replace(/([A-Z])/g, " $1")
         .replace(/^./, (letter) => letter.toUpperCase()),
-      getValue: (product) =>
-        product.specs?.[key] ?? "N/A",
+      getValue: (product) => product.specs?.[key] ?? "N/A",
     })),
   ];
 
-  // Only show the comparison table when two products exist
-  const canCompare = comparedProducts.length === 2;
+  const hasDifference = (row) =>
+    new Set(
+      comparedProducts.map((product) => row.getValue(product))
+    ).size > 1;
+
+  const visibleRows = onlyDifferences
+    ? comparisonRows.filter(hasDifference)
+    : comparisonRows;
 
   return (
-    <div>
+    <div className="comparison-page">
       <span style={styles.subLabel}>Decision Support</span>
 
-      <h1 style={styles.pageHeading}>
-        Product Comparison
-      </h1>
+      <h1 style={styles.pageHeading}>Product Comparison</h1>
 
-      {/* Show the products currently selected */}
+      <p className="comparison-description">
+        Compare prices, ratings and product features to find
+        the right product for your needs.
+      </p>
+
       {comparedProducts.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            flexWrap: "wrap",
-            marginBottom: "20px",
-          }}
-        >
+        <div className="comparison-selected">
           {comparedProducts.map((product) => (
             <button
               key={product.id}
@@ -91,19 +107,15 @@ export default function Comparison({
         </div>
       )}
 
-      {/* Ask the user to select two products if needed */}
       {!canCompare ? (
-        <div style={styles.card} role="status">
-          <p>
+        <div style={styles.card}>
+          <p role="status">
             {comparedProducts.length === 0
               ? "No products selected."
               : "One product selected."}
           </p>
 
-          <p>
-            Select two products to compare their
-            prices and features.
-          </p>
+          <p>Select two products to compare their prices and features.</p>
 
           <button
             type="button"
@@ -114,140 +126,159 @@ export default function Comparison({
           </button>
         </div>
       ) : (
-        /* The table can scroll sideways on smaller screens */
-        <div
-          role="region"
-          aria-label="Product comparison table"
-          tabIndex={0}
-          style={{
-            ...styles.card,
-            overflowX: "auto",
-            maxWidth: "100%",
-            padding: "16px",
-          }}
-        >
-          <table
-            style={{
-              width: "100%",
-              minWidth: "600px",
-              borderCollapse: "collapse",
-              textAlign: "left",
-              fontSize: "15px",
-            }}
-          >
-            <caption
-              style={{
-                textAlign: "left",
-                paddingBottom: "16px",
-                color: "#475569",
-              }}
-            >
-              Side-by-side comparison of two selected products
-            </caption>
+        <>
+          {/* Product summaries */}
+          <div className="comparison-summary">
+            {comparedProducts.map((product) => {
+              const isLowestPrice =
+                savings > 0 && product.price === lowestPrice;
 
-            <thead>
-              <tr
-                style={{
-                  borderBottom: "2px solid #e2e8f0",
-                }}
+              const isHighestRated =
+                highestRating !== lowestRating &&
+                product.rating === highestRating;
+
+              return (
+                <article
+                  key={product.id}
+                  className="comparison-product"
+                >
+                  <h2>{product.name}</h2>
+
+                  <p className="comparison-store">
+                    {product.store}
+                  </p>
+
+                  <div className="comparison-price">
+                    ${product.price.toFixed(2)}
+                  </div>
+
+                  {isLowestPrice && (
+                    <span className="comparison-highlight">
+                      Lowest price · Save ${savings.toFixed(2)}
+                    </span>
+                  )}
+
+                  <div className="comparison-rating">
+                    <span aria-hidden="true">★ </span>
+                    {product.rating} / 5
+                  </div>
+
+                  {isHighestRated && (
+                    <span className="comparison-highlight">
+                      Highest rating
+                    </span>
+                  )}
+
+                  <p
+                    className={
+                      product.inStock
+                        ? "comparison-in-stock"
+                        : "comparison-out-of-stock"
+                    }
+                  >
+                    {product.inStock ? "In Stock" : "Out of Stock"}
+                  </p>
+
+                  <button
+                    type="button"
+                    style={styles.yellowBtn}
+                    className="comparison-select-button"
+                    aria-label={`View details for ${product.name}`}
+                    onClick={() => handleSelectProduct(product)}
+                  >
+                    View Product
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Product features */}
+          <section className="comparison-features">
+            <div className="comparison-toolbar">
+              <h2>Product Features</h2>
+
+              <label className="comparison-filter">
+                <input
+                  type="checkbox"
+                  checked={onlyDifferences}
+                  onChange={(event) =>
+                    setOnlyDifferences(event.target.checked)
+                  }
+                />
+                Show differences only
+              </label>
+            </div>
+
+            <p className="comparison-description">
+              Differing product characteristics are highlighted.
+            </p>
+
+            {visibleRows.length === 0 ? (
+              <p role="status">
+                No differences in the listed product features.
+              </p>
+            ) : (
+              <div
+                className="comparison-table-container"
+                role="region"
+                aria-label="Product comparison table"
+                tabIndex={0}
               >
-                <th
-                  scope="col"
-                  style={{ padding: "16px" }}
-                >
-                  Feature
-                </th>
+                <table className="comparison-table">
+                  <caption>
+                    Side-by-side product specifications
+                  </caption>
 
-                {/* Display the selected product names */}
-                {comparedProducts.map((product) => (
-                  <th
-                    key={product.id}
-                    scope="col"
-                    style={{ padding: "16px" }}
-                  >
-                    {product.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Feature</th>
 
-            <tbody>
-              {/* Display each product's information */}
-              {comparisonRows.map((row) => (
-                <tr
-                  key={row.label}
-                  style={{
-                    borderBottom: "1px solid #f1f5f9",
-                  }}
-                >
-                  <th
-                    scope="row"
-                    style={{
-                      padding: "16px",
-                      fontWeight: "600",
-                      textAlign: "left",
-                    }}
-                  >
-                    {row.label}
-                  </th>
+                      {comparedProducts.map((product) => (
+                        <th key={product.id} scope="col">
+                          {product.name}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
 
-                  {comparedProducts.map((product) => (
-                    <td
-                      key={product.id}
-                      style={{
-                        padding: "16px",
-                        fontWeight:
-                          row.label === "Price"
-                            ? "700"
-                            : "400",
-                        color:
-                          row.label === "Price"
-                            ? "#b45309"
-                            : "#1e293b",
-                      }}
-                    >
-                      {row.getValue(product)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                  <tbody>
+                    {visibleRows.map((row) => {
+                      const different = hasDifference(row);
 
-              {/* Open details for the preferred product */}
-              <tr>
-                <th
-                  scope="row"
-                  style={{
-                    padding: "16px",
-                    textAlign: "left",
-                  }}
-                >
-                  Action
-                </th>
+                      return (
+                        <tr
+                          key={row.label}
+                          className={
+                            different ? "comparison-different" : ""
+                          }
+                        >
+                          <th scope="row">
+                            {row.label}
 
-                {comparedProducts.map((product) => (
-                  <td
-                    key={product.id}
-                    style={{ padding: "16px" }}
-                  >
-                    <button
-                      type="button"
-                      style={styles.yellowBtn}
-                      aria-label={`View details for ${product.name}`}
-                      onClick={() =>
-                        handleSelectProduct(product)
-                      }
-                    >
-                      Select this
-                    </button>
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                            {different && (
+                              <span className="comparison-difference-label">
+                                Different
+                              </span>
+                            )}
+                          </th>
+
+                          {comparedProducts.map((product) => (
+                            <td key={product.id}>
+                              {row.getValue(product)}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
       )}
 
-      {/* Return to product browsing */}
       <button
         type="button"
         style={{

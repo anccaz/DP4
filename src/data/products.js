@@ -261,3 +261,10 @@ export const PRODUCTS = [
     },
   },
 ];
+export const CATEGORIES = [
+  "Walking Shoes",
+  "Walking Aids",
+  "Electronics",
+  "Home & Living",
+  "Everyday Essentials",
+];

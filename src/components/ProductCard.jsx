@@ -1,5 +1,5 @@
-
 import { styles } from "../styles/styles";
+import { getProductImage } from "../data/productImages";
 
 export default function ProductCard({
   product,
@@ -22,9 +22,7 @@ export default function ProductCard({
         justifyContent: "space-between",
         flexWrap: "wrap",
         gap: "16px",
-        border: isSelected
-          ? "2px solid #d99915"
-          : styles.card.border,
+        border: isSelected ? "2px solid #d99915" : styles.card.border,
         backgroundColor: isSelected ? "#fffbeb" : "#fff",
       }}
     >
@@ -37,22 +35,18 @@ export default function ProductCard({
           minWidth: "200px",
         }}
       >
-        <div
+        <img
+          src={getProductImage(product.name)}
+          alt={product.name}
           style={{
-            width: "90px",
-            height: "90px",
-            backgroundColor: "#eef2f6",
+            width: "120px",
+            height: "120px",
+            objectFit: "contain",
             borderRadius: "10px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "11px",
-            fontWeight: "700",
-            color: "#64748b",
+            backgroundColor: "#ffffff",
+            flexShrink: 0,
           }}
-        >
-          PRODUCT
-        </div>
+        />
 
         <div>
           <h4
@@ -148,19 +142,13 @@ export default function ProductCard({
             ...styles.grayBtn,
             width: "100%",
             boxSizing: "border-box",
-            backgroundColor: isSelected
-              ? "#fde68a"
-              : "#eef2f6",
-            border: isSelected
-              ? "2px solid #d99915"
-              : "2px solid transparent",
+            backgroundColor: isSelected ? "#fde68a" : "#eef2f6",
+            border: isSelected ? "2px solid #d99915" : "2px solid transparent",
             opacity: cannotSelect ? 0.5 : 1,
             cursor: cannotSelect ? "not-allowed" : "pointer",
           }}
         >
-          {isSelected
-            ? "✓ Remove from Compare"
-            : "Add to Compare"}
+          {isSelected ? "✓ Remove from Compare" : "Add to Compare"}
         </button>
 
         {cannotSelect && (

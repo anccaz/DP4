@@ -1,7 +1,7 @@
-
 import { useState } from "react";
 import { PRODUCTS } from "../data/products";
 import { styles } from "../styles/styles";
+import { getProductImage } from "../data/productImages";
 import "./Comparison.css";
 
 export default function Comparison({
@@ -198,6 +198,11 @@ export default function Comparison({
                 >
                   {/* Product information */}
                   <div className="comparison-product-header">
+                    <img
+                      src={getProductImage(product.name)}
+                      alt={product.name}
+                      className="comparison-product-image"
+                    />
                     <span className="comparison-category">
                       {product.category}
                     </span>

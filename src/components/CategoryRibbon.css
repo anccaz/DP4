@@ -1,0 +1,26 @@
+.category-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 32px;
+  background-color: #fab633;
+  padding: 0 24px;
+}
+
+.category-ribbon button {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 14px 8px 11px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.category-ribbon button:hover,
+.category-ribbon button:focus-visible {
+  border-bottom-color: #1e293b;
+}

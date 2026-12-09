@@ -1,6 +1,6 @@
-
 import { useState } from "react";
 import { styles } from "../styles/styles";
+import { getProductImage } from "../data/productImages";
 import {
   getProductOptions,
   PRODUCT_COLORS,
@@ -9,18 +9,14 @@ import {
 import "./ProductDetails.css";
 
 export default function ProductDetails(props) {
-  return (
-    <ProductDetailsContent
-      key={props.selectedProduct.id}
-      {...props}
-    />
-  );
+  return <ProductDetailsContent key={props.selectedProduct.id} {...props} />;
 }
 
 function ProductDetailsContent({
   selectedProduct,
   setCurrentView,
   onAddToCart,
+  selectedForCompare,
 }) {
   const options = getProductOptions(selectedProduct.id);
 
@@ -28,11 +24,11 @@ function ProductDetailsContent({
   const colors = options.colors ?? [];
 
   const [selectedSize, setSelectedSize] = useState(
-    sizes.length === 1 ? sizes[0] : ""
+    sizes.length === 1 ? sizes[0] : "",
   );
 
   const [selectedColor, setSelectedColor] = useState(
-    colors.length === 1 ? colors[0] : ""
+    colors.length === 1 ? colors[0] : "",
   );
 
   const [quantity, setQuantity] = useState(1);
@@ -69,38 +65,34 @@ function ProductDetailsContent({
         >
           ← Back to results
         </button>
+        {selectedForCompare.length === 2 && (
+          <button
+            type="button"
+            style={styles.outlineBtn}
+            onClick={() => setCurrentView("compare")}
+          >
+            Go to Comparison →
+          </button>
+        )}
       </div>
 
       <span style={styles.subLabel}>Product Details</span>
 
-      <h1 style={styles.pageHeading}>
-        {selectedProduct.name}
-      </h1>
+      <h1 style={styles.pageHeading}>{selectedProduct.name}</h1>
 
       <div className="product-details-grid">
         {/* Product image */}
-        <div
-          style={styles.card}
-          className="product-details-image"
-        >
-          <div
-            className="product-image-placeholder"
-            aria-hidden="true"
+        <div style={styles.card} className="product-details-image">
+          <img
+            src={getProductImage(selectedProduct.name)}
+            alt={selectedProduct.name}
+            className="product-image"
           />
-
-          <span className="product-image-label">
-            Product photo
-          </span>
         </div>
 
         {/* Product information */}
-        <div
-          style={styles.card}
-          className="product-details-information"
-        >
-          <h2 className="product-details-name">
-            {selectedProduct.name}
-          </h2>
+        <div style={styles.card} className="product-details-information">
+          <h2 className="product-details-name">{selectedProduct.name}</h2>
 
           <div className="product-details-store">
             Sold by {selectedProduct.store}
@@ -110,9 +102,7 @@ function ProductDetailsContent({
             ${selectedProduct.price.toFixed(2)}
           </div>
 
-          <p className="product-price-note">
-            Price shown before tax
-          </p>
+          <p className="product-price-note">Price shown before tax</p>
 
           <p
             className={
@@ -135,9 +125,7 @@ function ProductDetailsContent({
             className="product-selection"
             aria-labelledby="product-selection-heading"
           >
-            <h3 id="product-selection-heading">
-              Customize Your Product
-            </h3>
+            <h3 id="product-selection-heading">Customize Your Product</h3>
 
             {sizes.length > 0 && (
               <fieldset
@@ -147,9 +135,7 @@ function ProductDetailsContent({
                 <legend>
                   Select size
                   {sizes.length > 1 && (
-                    <span className="product-required">
-                      {" "}(Required)
-                    </span>
+                    <span className="product-required"> (Required)</span>
                   )}
                 </legend>
 
@@ -181,9 +167,7 @@ function ProductDetailsContent({
                 <legend>
                   Select color
                   {colors.length > 1 && (
-                    <span className="product-required">
-                      {" "}(Required)
-                    </span>
+                    <span className="product-required"> (Required)</span>
                   )}
                 </legend>
 
@@ -203,8 +187,7 @@ function ProductDetailsContent({
                       <span
                         className="product-color-swatch"
                         style={{
-                          backgroundColor:
-                            PRODUCT_COLORS[color] ?? "#ffffff",
+                          backgroundColor: PRODUCT_COLORS[color] ?? "#ffffff",
                         }}
                         aria-hidden="true"
                       />
@@ -229,9 +212,7 @@ function ProductDetailsContent({
                   aria-label="Decrease quantity"
                   disabled={quantity <= 1}
                   onClick={() =>
-                    setQuantity((previous) =>
-                      Math.max(1, previous - 1)
-                    )
+                    setQuantity((previous) => Math.max(1, previous - 1))
                   }
                 >
                   −
@@ -251,7 +232,7 @@ function ProductDetailsContent({
                   disabled={quantity >= MAX_QUANTITY}
                   onClick={() =>
                     setQuantity((previous) =>
-                      Math.min(MAX_QUANTITY, previous + 1)
+                      Math.min(MAX_QUANTITY, previous + 1),
                     )
                   }
                 >
@@ -281,9 +262,7 @@ function ProductDetailsContent({
             <div className="product-subtotal">
               <span>Subtotal before tax</span>
 
-              <strong aria-live="polite">
-                ${subtotal.toFixed(2)}
-              </strong>
+              <strong aria-live="polite">${subtotal.toFixed(2)}</strong>
             </div>
 
             {/* Cart action is enabled when connected in App.jsx */}
@@ -301,8 +280,8 @@ function ProductDetailsContent({
 
                 {!canAddToCart && selectedProduct.inStock && (
                   <p className="product-selection-help">
-                    Please select all required product options
-                    before adding this item to your cart.
+                    Please select all required product options before adding
+                    this item to your cart.
                   </p>
                 )}
 
@@ -325,8 +304,7 @@ function ProductDetailsContent({
               <span>Local pickup:</span>
 
               <strong>
-                {selectedProduct.inStock &&
-                selectedProduct.localPickup
+                {selectedProduct.inStock && selectedProduct.localPickup
                   ? "Available"
                   : "Not available"}
               </strong>
@@ -338,8 +316,7 @@ function ProductDetailsContent({
               <span>Online delivery:</span>
 
               <strong>
-                {!selectedProduct.inStock ||
-                !selectedProduct.onlineDelivery
+                {!selectedProduct.inStock || !selectedProduct.onlineDelivery
                   ? "Not available"
                   : selectedProduct.shipping}
               </strong>
@@ -362,9 +339,7 @@ function ProductDetailsContent({
                 style={styles.yellowBtn}
                 className="product-buying-button"
                 disabled={!selectedProduct.inStock}
-                onClick={() =>
-                  setCurrentView("buyingOptions")
-                }
+                onClick={() => setCurrentView("buyingOptions")}
               >
                 View Buying Options
               </button>
@@ -374,31 +349,21 @@ function ProductDetailsContent({
       </div>
 
       {/* Product specifications */}
-      <section
-        style={styles.card}
-        className="product-specifications"
-      >
+      <section style={styles.card} className="product-specifications">
         <h2>Product Information</h2>
 
         <dl className="product-specifications-list">
-          {Object.entries(selectedProduct.specs ?? {}).map(
-            ([key, value]) => (
-              <div
-                key={key}
-                className="product-specification-row"
-              >
-                <dt>
-                  {key
-                    .replace(/([A-Z])/g, " $1")
-                    .replace(/^./, (letter) =>
-                      letter.toUpperCase()
-                    )}
-                </dt>
+          {Object.entries(selectedProduct.specs ?? {}).map(([key, value]) => (
+            <div key={key} className="product-specification-row">
+              <dt>
+                {key
+                  .replace(/([A-Z])/g, " $1")
+                  .replace(/^./, (letter) => letter.toUpperCase())}
+              </dt>
 
-                <dd>{value}</dd>
-              </div>
-            )
-          )}
+              <dd>{value}</dd>
+            </div>
+          ))}
         </dl>
       </section>
     </div>

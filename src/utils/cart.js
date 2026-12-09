@@ -55,3 +55,10 @@ export function getCartSummary(items) {
     subtotal: lines.reduce((sum, line) => sum + Math.round(line.lineTotal * 100), 0) / 100,
   };
 }
+
+export function hasFreeShipping(product, subtotal) {
+  const description = product.shipping.toLowerCase().trim();
+  const threshold = description.match(/over\s*\$(\d+(?:\.\d+)?)/);
+  if (threshold) return subtotal > Number(threshold[1]);
+  return description === "free shipping" || description === "free delivery";
+}

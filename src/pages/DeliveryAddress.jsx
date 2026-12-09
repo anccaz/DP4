@@ -13,6 +13,7 @@ const EMPTY_ADDRESS = {
 
 export default function DeliveryAddress({
   selectedProduct,
+  checkoutItem,
   initialAddress,
   onContinue,
   setCurrentView,
@@ -136,9 +137,12 @@ export default function DeliveryAddress({
         <p style={{ color: "#64748b" }}>
           Sold by {selectedProduct.store}
         </p>
+        <p>Quantity: {checkoutItem?.quantity ?? 1}</p>
+        {checkoutItem?.size && <p>Size: {checkoutItem.size}</p>}
+        {checkoutItem?.color && <p>Color: {checkoutItem.color}</p>}
 
         <strong style={{ fontSize: "24px" }}>
-          {formatPrice(selectedProduct.price)}
+          {formatPrice(checkoutItem?.lineTotal ?? selectedProduct.price)}
         </strong>
       </div>
 

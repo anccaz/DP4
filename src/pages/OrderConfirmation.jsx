@@ -243,6 +243,12 @@ export default function OrderConfirmation({
             <strong>Product:</strong>{" "}
             {order.productName}
           </p>
+          <p><strong>Quantity:</strong> {order.quantity ?? 1}</p>
+          {order.size && <p><strong>Size:</strong> {order.size}</p>}
+          {order.color && <p><strong>Color:</strong> {order.color}</p>}
+          {typeof order.unitPrice === "number" && (
+            <p><strong>Unit price:</strong> {formatPrice(order.unitPrice)}</p>
+          )}
 
           <p>
             <strong>Sold By:</strong>{" "}
@@ -381,7 +387,7 @@ export default function OrderConfirmation({
               gap: "12px",
             }}
           >
-            <span>Item Price</span>
+            <span>Item Subtotal</span>
             <strong>
               {formatPrice(productPrice)}
             </strong>

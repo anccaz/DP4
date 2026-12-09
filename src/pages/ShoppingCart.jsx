@@ -5,7 +5,7 @@ import "./ShoppingCart.css";
 const money = (amount) => `$${amount.toFixed(2)}`;
 
 export default function ShoppingCart({
-  summary, message, onQuantityChange, onRemove, onContinueShopping,
+  summary, message, onQuantityChange, onRemove, onContinueShopping, onCheckout,
 }) {
   const { lines, count, subtotal } = summary;
 
@@ -46,6 +46,9 @@ export default function ShoppingCart({
                     <span>{money(line.product.price)} each</span>
                   </div>
                 </div>
+                <button type="button" style={{ ...styles.yellowBtn, minHeight: "48px" }}
+                  aria-label={`Checkout ${line.product.name}, ${line.size ?? "standard size"}, ${line.color ?? "standard color"}`}
+                  onClick={() => onCheckout(line.id)}>Checkout this item</button>
                 <button type="button" className="cart-remove" aria-label={`Remove ${line.product.name}, ${line.size ?? "standard size"}, ${line.color ?? "standard color"}`} onClick={() => onRemove(line.id)}>Remove item</button>
               </article>
             ))}
@@ -54,8 +57,8 @@ export default function ShoppingCart({
             <h2 id="cart-summary-heading">Order Summary</h2>
             <div className="cart-total"><span>Subtotal ({count} {count === 1 ? "item" : "items"})</span><strong>{money(subtotal)}</strong></div>
             <p className="cart-description">Shipping and tax are not included.</p>
-            <button type="button" style={styles.yellowBtn} disabled>Proceed to Checkout</button>
-            <p className="cart-description">Checkout integration is not yet available.</p>
+            <button type="button" style={{ ...styles.yellowBtn, minHeight: "48px" }} onClick={() => onCheckout(lines[0].id)}>Proceed to Checkout</button>
+            <p className="cart-description">Items are ordered separately. Start with the first item, or choose Checkout this item. Other items stay in your cart.</p>
             <button type="button" style={styles.outlineBtn} onClick={onContinueShopping}>← Continue Shopping</button>
           </aside>
         </div>

@@ -1,9 +1,11 @@
 
 import { useState } from "react";
 import { styles } from "../styles/styles";
+import { hasFreeShipping } from "../utils/cart";
 
 export default function BuyingOptions({
   selectedProduct,
+  checkoutItem,
   setCurrentView,
   onContinue,
 }) {
@@ -14,11 +16,10 @@ export default function BuyingOptions({
   const hasDelivery =
     selectedProduct.onlineDelivery && selectedProduct.inStock;
 
-  const productPrice = selectedProduct.price;
+  const quantity = checkoutItem?.quantity ?? 1;
+  const productPrice = checkoutItem?.lineTotal ?? selectedProduct.price;
 
-  const isFreeShipping = selectedProduct.shipping
-    .toLowerCase()
-    .includes("free");
+  const isFreeShipping = hasFreeShipping(selectedProduct, productPrice);
 
   const formatPrice = (amount) => `$${amount.toFixed(2)}`;
 
@@ -68,7 +69,7 @@ export default function BuyingOptions({
             gap: "12px",
           }}
         >
-          <span>Item price</span>
+          <span>Item subtotal</span>
           <strong>{formatPrice(productPrice)}</strong>
         </div>
 
@@ -155,6 +156,9 @@ export default function BuyingOptions({
         >
           Sold by {selectedProduct.store}
         </p>
+        <p>Quantity: {quantity} · {formatPrice(selectedProduct.price)} each</p>
+        {checkoutItem?.size && <p>Size: {checkoutItem.size}</p>}
+        {checkoutItem?.color && <p>Color: {checkoutItem.color}</p>}
 
         <div
           style={{
@@ -166,7 +170,7 @@ export default function BuyingOptions({
         </div>
 
         <p style={{ color: "#64748b" }}>
-          Item price before shipping and tax
+          Item subtotal before shipping and tax
         </p>
       </div>
 
@@ -323,9 +327,9 @@ export default function BuyingOptions({
         <button
           type="button"
           style={styles.outlineBtn}
-          onClick={() => setCurrentView("details")}
+          onClick={() => setCurrentView("cart")}
         >
-          ← Back to Product
+          ← Back to Cart
         </button>
       </div>
     </div>

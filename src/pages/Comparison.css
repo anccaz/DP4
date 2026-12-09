@@ -103,6 +103,14 @@
 
 /* Product information */
 
+.comparison-product-image {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
 .comparison-product-header {
   display: flex;
   flex-direction: column;

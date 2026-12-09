@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PRODUCTS } from "./data/products";
 import { styles } from "./styles/styles";
+import CategoryRibbon from "./components/CategoryRibbon";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -26,8 +27,14 @@ import Header from "./components/Header";
 import ShoppingCart from "./pages/ShoppingCart";
 import { MAX_QUANTITY } from "./data/productOptions";
 import {
-  CART_KEY, cartItemId, validateCartItem, normalizeCart,
-  addCartItem, updateCartQuantity, removeCartItem, getCartSummary,
+  CART_KEY,
+  cartItemId,
+  validateCartItem,
+  normalizeCart,
+  addCartItem,
+  updateCartQuantity,
+  removeCartItem,
+  getCartSummary,
   hasFreeShipping,
 } from "./utils/cart";
 
@@ -98,7 +105,10 @@ const VALID_VIEWS = [
 ];
 
 const CHECKOUT_VIEWS = [
-  "buyingOptions", "pickupLocation", "deliveryAddress", "orderReview",
+  "buyingOptions",
+  "pickupLocation",
+  "deliveryAddress",
+  "orderReview",
 ];
 
 function loadSaved(key, defaults) {
@@ -156,8 +166,10 @@ function loadNavigation() {
         ? parsed.currentView
         : "home",
       selectedProductId: parsed.selectedProductId,
-      checkoutItemId: typeof parsed.checkoutItemId === "string"
-        ? parsed.checkoutItemId : null,
+      checkoutItemId:
+        typeof parsed.checkoutItemId === "string"
+          ? parsed.checkoutItemId
+          : null,
       activeOrderId: parsed.activeOrderId ?? null,
       fulfillmentMethod: parsed.fulfillmentMethod ?? null,
       selectedReturnOrderId: parsed.selectedReturnOrderId ?? null,
@@ -165,13 +177,10 @@ function loadNavigation() {
         ? parsed.selectedForCompare.slice(0, 2)
         : [],
       searchQuery:
-        typeof parsed.searchQuery === "string"
-          ? parsed.searchQuery
-          : "",
+        typeof parsed.searchQuery === "string" ? parsed.searchQuery : "",
       pendingPickupStore: parsed.pendingPickupStore ?? null,
       deliveryAddress:
-        parsed.deliveryAddress &&
-        typeof parsed.deliveryAddress === "object"
+        parsed.deliveryAddress && typeof parsed.deliveryAddress === "object"
           ? { ...EMPTY_ADDRESS, ...parsed.deliveryAddress }
           : EMPTY_ADDRESS,
     };
@@ -185,10 +194,7 @@ function canReturnOrder(order) {
 }
 
 function isReturnEligible(order) {
-  return Boolean(
-    canReturnOrder(order) &&
-    !order.returnInitiated
-  );
+  return Boolean(canReturnOrder(order) && !order.returnInitiated);
 }
 
 function isValidAddress(address) {
@@ -199,43 +205,45 @@ function isValidAddress(address) {
     address.street?.trim() &&
     address.city?.trim() &&
     address.state?.trim() &&
-    /^\d{5}(-\d{4})?$/.test(address.zip?.trim() ?? "")
+    /^\d{5}(-\d{4})?$/.test(address.zip?.trim() ?? ""),
   );
 }
 
 export default function App() {
   const [initialNavigation] = useState(loadNavigation);
 
-  const [currentView, setCurrentView] = useState(
-    initialNavigation.currentView
-  );
-  const [showLogoutConfirmation, setShowLogoutConfirmation] =
-    useState(false);
+  const [currentView, setCurrentView] = useState(initialNavigation.currentView);
+  // Scroll to the top when navigating to a different page
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentView]);
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState(
-    initialNavigation.searchQuery
-  );
+  const [searchQuery, setSearchQuery] = useState(initialNavigation.searchQuery);
+  // Store search input separately until the user submits it
+  const [draftSearch, setDraftSearch] = useState(searchQuery);
+  const [browseCategory, setBrowseCategory] = useState("all");
   const [selectedProduct, setSelectedProduct] = useState(
     () =>
       PRODUCTS.find(
-        (product) =>
-          product.id === initialNavigation.selectedProductId
-      ) || PRODUCTS[0]
+        (product) => product.id === initialNavigation.selectedProductId,
+      ) || PRODUCTS[0],
   );
 
   // Shopping cart
   const [cartItems, setCartItems] = useState(() =>
-    normalizeCart(loadArray(CART_KEY))
+    normalizeCart(loadArray(CART_KEY)),
   );
   const [cartMessage, setCartMessage] = useState("");
   const cartSummary = getCartSummary(cartItems);
   const [checkoutItemId, setCheckoutItemId] = useState(
-    initialNavigation.checkoutItemId
+    initialNavigation.checkoutItemId,
   );
   const checkoutItem = cartSummary.lines.find(
-    (line) => line.id === checkoutItemId && line.productId === selectedProduct.id
+    (line) =>
+      line.id === checkoutItemId && line.productId === selectedProduct.id,
   );
   const validCheckout = Boolean(checkoutItem && validateCartItem(checkoutItem));
 
@@ -247,7 +255,7 @@ export default function App() {
     const item = validateCartItem(selection);
     if (!item) return;
     const existing = cartItems.find(
-      (entry) => cartItemId(entry) === cartItemId(item)
+      (entry) => cartItemId(entry) === cartItemId(item),
     );
     const remaining = MAX_QUANTITY - (existing?.quantity ?? 0);
     setCartItems((previous) => addCartItem(previous, item));
@@ -256,7 +264,7 @@ export default function App() {
         ? `This option is already at the maximum of ${MAX_QUANTITY} items.`
         : remaining < item.quantity
           ? `Added ${remaining} more. The maximum per option is ${MAX_QUANTITY}.`
-          : "Product added to your cart."
+          : "Product added to your cart.",
     );
     setCurrentView("cart");
   };
@@ -273,16 +281,16 @@ export default function App() {
 
   // Buying and checkout
   const [fulfillmentMethod, setFulfillmentMethod] = useState(
-    initialNavigation.fulfillmentMethod
+    initialNavigation.fulfillmentMethod,
   );
   const [activeOrderId, setActiveOrderId] = useState(
-    initialNavigation.activeOrderId
+    initialNavigation.activeOrderId,
   );
   const [pendingPickupStore, setPendingPickupStore] = useState(
-    initialNavigation.pendingPickupStore
+    initialNavigation.pendingPickupStore,
   );
   const [deliveryAddress, setDeliveryAddress] = useState(
-    initialNavigation.deliveryAddress
+    initialNavigation.deliveryAddress,
   );
 
   const handleCheckoutItem = (id) => {
@@ -300,7 +308,7 @@ export default function App() {
 
   // Comparison
   const [selectedForCompare, setSelectedForCompare] = useState(
-    initialNavigation.selectedForCompare
+    initialNavigation.selectedForCompare,
   );
 
   // Filters
@@ -308,8 +316,7 @@ export default function App() {
   const [maxPrice, setMaxPrice] = useState("");
   const [filterPickup, setFilterPickup] = useState(false);
   const [filterOnline, setFilterOnline] = useState(false);
-  const [filterFreeShipping, setFilterFreeShipping] =
-    useState(false);
+  const [filterFreeShipping, setFilterFreeShipping] = useState(false);
   const [filterInStock, setFilterInStock] = useState(false);
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterRating, setFilterRating] = useState(false);
@@ -324,37 +331,29 @@ export default function App() {
     save(QUESTIONS_KEY, { items: userQuestions });
   }, [userQuestions]);
 
-  const productQuestions = [
-    ...SEED_QUESTIONS,
-    ...userQuestions,
-  ].filter(
-    (question) => question.productId === selectedProduct.id
+  const productQuestions = [...SEED_QUESTIONS, ...userQuestions].filter(
+    (question) => question.productId === selectedProduct.id,
   );
 
   const [newQuestionText, setNewQuestionText] = useState("");
-  const [lastSubmittedQuestion, setLastSubmittedQuestion] =
-    useState("");
+  const [lastSubmittedQuestion, setLastSubmittedQuestion] = useState("");
 
   // Order history
   const [sampleOrders, setSampleOrders] = useState(() => {
     const saved = loadArray(SAMPLE_ORDER_KEY, [SAMPLE_ORDER]);
-    const existing = saved.find(
-      (order) => order.id === SAMPLE_ORDER.id
-    );
+    const existing = saved.find((order) => order.id === SAMPLE_ORDER.id);
     return [existing ? { ...SAMPLE_ORDER, ...existing } : SAMPLE_ORDER];
   });
 
   const [demoOrders, setDemoOrders] = useState(() =>
-    loadArray(ORDERS_KEY).filter(
-      (order) => order.isDemo === true
-    )
+    loadArray(ORDERS_KEY).filter((order) => order.isDemo === true),
   );
 
   // Returns
-  const [selectedReturnOrderId, setSelectedReturnOrderId] =
-    useState(initialNavigation.selectedReturnOrderId);
-  const [selectedReturnMethod, setSelectedReturnMethod] =
-    useState("drop-off");
+  const [selectedReturnOrderId, setSelectedReturnOrderId] = useState(
+    initialNavigation.selectedReturnOrderId,
+  );
+  const [selectedReturnMethod, setSelectedReturnMethod] = useState("drop-off");
 
   useEffect(() => {
     save(ORDERS_KEY, demoOrders);
@@ -366,10 +365,10 @@ export default function App() {
 
   // Account and settings
   const [preferences, setPreferences] = useState(() =>
-    loadSaved(PREFERENCES_KEY, DEFAULT_PREFERENCES)
+    loadSaved(PREFERENCES_KEY, DEFAULT_PREFERENCES),
   );
   const [account, setAccount] = useState(() =>
-    loadSaved(ACCOUNT_KEY, DEFAULT_ACCOUNT)
+    loadSaved(ACCOUNT_KEY, DEFAULT_ACCOUNT),
   );
 
   useEffect(() => {
@@ -381,16 +380,13 @@ export default function App() {
   }, [account]);
 
   const textZoom =
-    TEXT_SIZES[preferences.textSize]?.zoom ??
-    TEXT_SIZES.standard.zoom;
+    TEXT_SIZES[preferences.textSize]?.zoom ?? TEXT_SIZES.standard.zoom;
 
   const orders = [...demoOrders, ...sampleOrders];
 
-  const activeOrder = orders.find(
-    (order) => order.id === activeOrderId
-  );
+  const activeOrder = orders.find((order) => order.id === activeOrderId);
   const selectedReturnOrder = orders.find(
-    (order) => order.id === selectedReturnOrderId
+    (order) => order.id === selectedReturnOrderId,
   );
 
   // Persist the active screen and checkout information
@@ -409,7 +405,7 @@ export default function App() {
           searchQuery,
           pendingPickupStore,
           deliveryAddress,
-        })
+        }),
       );
     } catch (error) {
       console.warn("Could not save navigation:", error);
@@ -450,18 +446,12 @@ export default function App() {
       return cleanup;
     }
 
-    if (
-      currentView === "deliveryAddress" &&
-      fulfillmentMethod !== "delivery"
-    ) {
+    if (currentView === "deliveryAddress" && fulfillmentMethod !== "delivery") {
       redirect("buyingOptions");
       return cleanup;
     }
 
-    if (
-      currentView === "pickupLocation" &&
-      fulfillmentMethod !== "pickup"
-    ) {
+    if (currentView === "pickupLocation" && fulfillmentMethod !== "pickup") {
       redirect("buyingOptions");
       return cleanup;
     }
@@ -470,10 +460,7 @@ export default function App() {
       const ready =
         selectedProduct.inStock &&
         (fulfillmentMethod === "pickup"
-          ? Boolean(
-              selectedProduct.localPickup &&
-              pendingPickupStore
-            )
+          ? Boolean(selectedProduct.localPickup && pendingPickupStore)
           : fulfillmentMethod === "delivery" &&
             selectedProduct.onlineDelivery &&
             isValidAddress(deliveryAddress));
@@ -526,12 +513,12 @@ export default function App() {
 
     if (view === "home") {
       setSelectedForCompare([]);
+      setSearchQuery("");
+      setDraftSearch("");
+      setBrowseCategory("all");
     }
 
-    if (
-      ["return", "returnConfirm"].includes(view) &&
-      !selectedReturnOrderId
-    ) {
+    if (["return", "returnConfirm"].includes(view) && !selectedReturnOrderId) {
       setCurrentView("orders");
       return;
     }
@@ -567,8 +554,27 @@ export default function App() {
   };
 
   // Product browsing
+  const handleCategorySelect = (category) => {
+    setBrowseCategory(category);
+    setSearchQuery("");
+    setDraftSearch("");
+
+    // Reset all filters
+    setMinPrice("");
+    setMaxPrice("");
+    setFilterPickup(false);
+    setFilterOnline(false);
+    setFilterFreeShipping(false);
+    setFilterInStock(false);
+    setFilterCategory("all");
+    setFilterRating(false);
+
+    setCurrentView("search");
+  };
+
   const handleSearchSubmit = (event) => {
     if (event) event.preventDefault();
+    setDraftSearch(searchQuery);
     setCurrentView("search");
   };
 
@@ -595,9 +601,7 @@ export default function App() {
   };
 
   const handleRemoveComparedProduct = (id) => {
-    setSelectedForCompare((current) =>
-      current.filter((item) => item !== id)
-    );
+    setSelectedForCompare((current) => current.filter((item) => item !== id));
   };
 
   // Buyer questions
@@ -612,9 +616,7 @@ export default function App() {
     setUserQuestions((previous) => [
       ...previous,
       {
-        id: `Q-${Date.now()}-${Math.floor(
-          Math.random() * 10000
-        )}`,
+        id: `Q-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
         productId: selectedProduct.id,
         productName: selectedProduct.name,
         q: text,
@@ -631,17 +633,13 @@ export default function App() {
 
   const handleDeleteQuestion = (questionId) => {
     setUserQuestions((previous) =>
-      previous.filter(
-        (question) => question.id !== questionId
-      )
+      previous.filter((question) => question.id !== questionId),
     );
   };
 
   // Returns
   const handleStartReturn = (orderId) => {
-    const order = orders.find(
-      (item) => item.id === orderId
-    );
+    const order = orders.find((item) => item.id === orderId);
     if (!isReturnEligible(order)) return;
 
     setSelectedReturnOrderId(orderId);
@@ -650,31 +648,23 @@ export default function App() {
   };
 
   const handleViewReturn = (orderId) => {
-    const order = orders.find(
-      (item) => item.id === orderId
-    );
+    const order = orders.find((item) => item.id === orderId);
     if (!order?.returnInitiated) return;
 
     setSelectedReturnOrderId(orderId);
     setSelectedReturnMethod(
-      order.returnMethod === "Courier Pickup"
-        ? "pickup"
-        : "drop-off"
+      order.returnMethod === "Courier Pickup" ? "pickup" : "drop-off",
     );
     setCurrentView("returnConfirm");
   };
 
   const handleChangeReturnMethod = (orderId = selectedReturnOrderId) => {
-    const order = orders.find(
-      (item) => item.id === orderId
-    );
+    const order = orders.find((item) => item.id === orderId);
     if (!canReturnOrder(order)) return;
 
     setSelectedReturnOrderId(order.id);
     setSelectedReturnMethod(
-      order.returnMethod === "Courier Pickup"
-        ? "pickup"
-        : "drop-off"
+      order.returnMethod === "Courier Pickup" ? "pickup" : "drop-off",
     );
     setCurrentView("return");
   };
@@ -684,9 +674,7 @@ export default function App() {
 
     const orderId = selectedReturnOrder.id;
     const returnMethod =
-      selectedReturnMethod === "drop-off"
-        ? "Store Drop-off"
-        : "Courier Pickup";
+      selectedReturnMethod === "drop-off" ? "Store Drop-off" : "Courier Pickup";
 
     const updateOrder = (order) =>
       order.id === orderId && canReturnOrder(order)
@@ -703,12 +691,8 @@ export default function App() {
           }
         : order;
 
-    setSampleOrders((previous) =>
-      previous.map(updateOrder)
-    );
-    setDemoOrders((previous) =>
-      previous.map(updateOrder)
-    );
+    setSampleOrders((previous) => previous.map(updateOrder));
+    setDemoOrders((previous) => previous.map(updateOrder));
     setCurrentView("returnConfirm");
   };
 
@@ -719,18 +703,15 @@ export default function App() {
     setDemoOrders((previous) =>
       previous.map((order) =>
         order.id === orderId &&
-        ["Pending Delivery", "Pending Pickup"].includes(
-          order.status
-        )
+        ["Pending Delivery", "Pending Pickup"].includes(order.status)
           ? {
               ...order,
               status: "Delivered",
-              deliveryDate:
-                `Delivered ${new Date().toLocaleDateString()}`,
+              deliveryDate: `Delivered ${new Date().toLocaleDateString()}`,
               returnDeadline: deadlineDate.toLocaleDateString(),
             }
-          : order
-      )
+          : order,
+      ),
     );
   };
 
@@ -745,10 +726,7 @@ export default function App() {
       return;
     }
 
-    if (
-      method === "delivery" &&
-      selectedProduct.onlineDelivery
-    ) {
+    if (method === "delivery" && selectedProduct.onlineDelivery) {
       setFulfillmentMethod("delivery");
       setCurrentView("deliveryAddress");
     }
@@ -789,9 +767,7 @@ export default function App() {
   // Navigate back from the review screen
   const handleReviewBack = () => {
     setCurrentView(
-      fulfillmentMethod === "pickup"
-        ? "pickupLocation"
-        : "deliveryAddress"
+      fulfillmentMethod === "pickup" ? "pickupLocation" : "deliveryAddress",
     );
   };
 
@@ -804,35 +780,29 @@ export default function App() {
 
     if (!isPickup && !isDelivery) return;
 
-    if (
-      isPickup &&
-      (!selectedProduct.localPickup || !pendingPickupStore)
-    ) {
+    if (isPickup && (!selectedProduct.localPickup || !pendingPickupStore)) {
       return;
     }
 
     if (
       isDelivery &&
-      (!selectedProduct.onlineDelivery ||
-        !isValidAddress(deliveryAddress))
+      (!selectedProduct.onlineDelivery || !isValidAddress(deliveryAddress))
     ) {
       return;
     }
 
-    const freeShipping = hasFreeShipping(selectedProduct, checkoutItem.lineTotal);
+    const freeShipping = hasFreeShipping(
+      selectedProduct,
+      checkoutItem.lineTotal,
+    );
 
-    const shippingCost =
-      isPickup || freeShipping ? 0 : null;
+    const shippingCost = isPickup || freeShipping ? 0 : null;
 
     const total =
-      shippingCost === null
-        ? null
-        : checkoutItem.lineTotal + shippingCost;
+      shippingCost === null ? null : checkoutItem.lineTotal + shippingCost;
 
     const newOrder = {
-      id: `SH-${Date.now()}-${Math.floor(
-        Math.random() * 10000
-      )}`,
+      id: `SH-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
       productId: selectedProduct.id,
       productName: selectedProduct.name,
       store: selectedProduct.store,
@@ -844,31 +814,24 @@ export default function App() {
       shippingCost,
       totalPaid: total,
       method: fulfillmentMethod,
-      status: isPickup
-        ? "Pending Pickup"
-        : "Pending Delivery",
+      status: isPickup ? "Pending Pickup" : "Pending Delivery",
       createdAt: new Date().toISOString(),
-      pickupStore: isPickup
-        ? { ...pendingPickupStore }
-        : null,
-      deliveryAddress: isDelivery
-        ? { ...deliveryAddress }
-        : null,
+      pickupStore: isPickup ? { ...pendingPickupStore } : null,
+      deliveryAddress: isDelivery ? { ...deliveryAddress } : null,
       returnInitiated: false,
       returnMethod: null,
       returnReference: null,
       isDemo: true,
     };
 
-    setDemoOrders((previous) => [
-      newOrder,
-      ...previous,
-    ]);
+    setDemoOrders((previous) => [newOrder, ...previous]);
     setCartItems((previous) => removeCartItem(previous, checkoutItem.id));
     setCheckoutItemId(null);
-    setCartMessage(cartSummary.lines.length > 1
-      ? "Order recorded. Remaining items are still in your cart."
-      : "Order recorded. Your cart is empty.");
+    setCartMessage(
+      cartSummary.lines.length > 1
+        ? "Order recorded. Remaining items are still in your cart."
+        : "Order recorded. Your cart is empty.",
+    );
     setActiveOrderId(newOrder.id);
     setCurrentView("orderConfirmation");
   };
@@ -878,12 +841,10 @@ export default function App() {
     setDemoOrders((previous) =>
       previous.map((order) =>
         order.id === orderId &&
-        ["Pending Pickup", "Pending Delivery"].includes(
-          order.status
-        )
+        ["Pending Pickup", "Pending Delivery"].includes(order.status)
           ? { ...order, status: "Cancelled" }
-          : order
-      )
+          : order,
+      ),
     );
 
     if (orderId === activeOrderId) {
@@ -908,6 +869,10 @@ export default function App() {
         onLogout={handleLogout}
         cartCount={cartSummary.count}
       />
+
+      {(currentView === "home" || currentView === "search") && (
+        <CategoryRibbon onSelectCategory={handleCategorySelect} />
+      )}
 
       {logoutMessage && (
         <div
@@ -952,8 +917,7 @@ export default function App() {
           >
             <h2 id="logout-title">Sign Out?</h2>
             <p>
-              Are you sure you want to sign out of your
-              Shopping Hub account?
+              Are you sure you want to sign out of your Shopping Hub account?
             </p>
             <div
               style={{
@@ -986,20 +950,22 @@ export default function App() {
             setSearchQuery={setSearchQuery}
             handleSearchSubmit={handleSearchSubmit}
             setCurrentView={handleNavigation}
+            handleCategorySelect={handleCategorySelect}
           />
         )}
 
         {currentView === "login" && (
-          <Login
-            setCurrentView={handleNavigation}
-            onLogin={handleLogin}
-          />
+          <Login setCurrentView={handleNavigation} onLogin={handleLogin} />
         )}
 
         {currentView === "search" && (
           <ProductBrowsing
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
+            draftSearch={draftSearch}
+            setDraftSearch={setDraftSearch}
+            browseCategory={browseCategory}
+            setBrowseCategory={setBrowseCategory}
             minPrice={minPrice}
             setMinPrice={setMinPrice}
             maxPrice={maxPrice}
@@ -1028,6 +994,7 @@ export default function App() {
             selectedProduct={selectedProduct}
             setCurrentView={handleNavigation}
             onAddToCart={handleAddToCart}
+            selectedForCompare={selectedForCompare}
           />
         )}
 
@@ -1088,27 +1055,32 @@ export default function App() {
           />
         )}
 
-        {currentView === "orderConfirmation" &&
-          activeOrder && (
-            <OrderConfirmation
-              selectedProduct={
-                PRODUCTS.find(
-                  (product) =>
-                    product.id === activeOrder.productId
-                ) || selectedProduct
-              }
-              method={activeOrder.method}
-              order={activeOrder}
-              setCurrentView={handleNavigation}
-              onCancel={handleCancelConfirmation}
-            />
-          )}
+        {currentView === "orderConfirmation" && activeOrder && (
+          <OrderConfirmation
+            selectedProduct={
+              PRODUCTS.find(
+                (product) => product.id === activeOrder.productId,
+              ) || selectedProduct
+            }
+            method={activeOrder.method}
+            order={activeOrder}
+            setCurrentView={handleNavigation}
+            onCancel={handleCancelConfirmation}
+          />
+        )}
 
         {currentView === "orderConfirmation" && activeOrder && (
           <div className="pickup-no-print" style={{ marginTop: "20px" }}>
-            <button type="button" style={styles.yellowBtn}
-              onClick={() => handleNavigation(cartSummary.count ? "cart" : "search")}>
-              {cartSummary.count ? `Return to Cart (${cartSummary.count})` : "Continue Shopping"}
+            <button
+              type="button"
+              style={styles.yellowBtn}
+              onClick={() =>
+                handleNavigation(cartSummary.count ? "cart" : "search")
+              }
+            >
+              {cartSummary.count
+                ? `Return to Cart (${cartSummary.count})`
+                : "Continue Shopping"}
             </button>
           </div>
         )}
@@ -1164,16 +1136,15 @@ export default function App() {
           <Tracking setCurrentView={handleNavigation} />
         )}
 
-        {currentView === "return" &&
-          selectedReturnOrder && (
-            <Returns
-              order={selectedReturnOrder}
-              selectedReturnMethod={selectedReturnMethod}
-              setSelectedReturnMethod={setSelectedReturnMethod}
-              handleConfirmReturn={handleConfirmReturn}
-              setCurrentView={handleNavigation}
-            />
-          )}
+        {currentView === "return" && selectedReturnOrder && (
+          <Returns
+            order={selectedReturnOrder}
+            selectedReturnMethod={selectedReturnMethod}
+            setSelectedReturnMethod={setSelectedReturnMethod}
+            handleConfirmReturn={handleConfirmReturn}
+            setCurrentView={handleNavigation}
+          />
+        )}
 
         {currentView === "returnConfirm" &&
           selectedReturnOrder?.returnInitiated && (

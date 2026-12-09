@@ -1,10 +1,46 @@
 import { styles } from "../styles/styles";
+import walkingShoes from "../assets/products/Comfort Walking Shoes.png";
+import walkingAids from "../assets/products/Senior Easy-Grip Walking Cane.png";
+import electronics from "../assets/products/Wireless Bluetooth Headphones.png";
+import homeLiving from "../assets/products/Adjustable LED Reading Lamp.png";
+import everydayEssentials from "../assets/products/Insulated Stainless Steel Water Bottle.png";
+
+const CATEGORY_CARDS = [
+  {
+    name: "Walking Shoes",
+    image: walkingShoes,
+    color: "#FFCF65",
+  },
+  {
+    name: "Walking Aids",
+    image: walkingAids,
+    color: "#FFC09F",
+    fit: "contain",
+  },
+  {
+    name: "Electronics",
+    image: electronics,
+    color: "#BBD8ED",
+    fit: "contain",
+  },
+  {
+    name: "Home & Living",
+    image: homeLiving,
+    color: "#C7DDA8",
+  },
+  {
+    name: "Everyday Essentials",
+    image: everydayEssentials,
+    color: "#FFCF65",
+  },
+];
 
 export default function Home({
   searchQuery,
   setSearchQuery,
   handleSearchSubmit,
   setCurrentView,
+  handleCategorySelect,
 }) {
   return (
     <div>
@@ -45,6 +81,60 @@ export default function Home({
             Search
           </button>
         </form>
+      </div>
+
+      {/* Browse by category */}
+      <div style={{ marginTop: "36px" }}>
+        <h3
+          style={{ fontSize: "20px", fontWeight: "700", marginBottom: "18px" }}
+        >
+          Browse by Category
+        </h3>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            gap: "6px",
+          }}
+        >
+          {CATEGORY_CARDS.map((category) => (
+            <button
+              key={category.name}
+              type="button"
+              onClick={() => handleCategorySelect(category.name)}
+              style={{
+                ...styles.card,
+                backgroundColor: category.color,
+                padding: "20px 12px",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                color: "#1e293b",
+              }}
+            >
+              <h4
+                style={{
+                  margin: "0 0 12px 0",
+                  fontSize: "17px",
+                  fontWeight: "600",
+                }}
+              >
+                {category.name}
+              </h4>
+              <img
+                src={category.image}
+                alt=""
+                style={{
+                  width: "100%",
+                  height: "260px",
+                  objectFit: category.fit || "cover",
+                  objectPosition: "center",
+                  borderRadius: "6px",
+                  backgroundColor: "#ffffff",
+                }}
+              />
+            </button>
+          ))}
+        </div>
       </div>
 
       <div style={{ marginTop: "36px" }}>

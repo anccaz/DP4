@@ -10,6 +10,15 @@ export default function Messages({
 }) {
   return (
     <div>
+      <div style={{ marginBottom: "20px" }}>
+        <button
+          type="button"
+          style={styles.outlineBtn}
+          onClick={() => setCurrentView("details")}
+        >
+          ← Back to Product Details
+        </button>
+      </div>
       <span style={styles.subLabel}>{selectedProduct.name}</span>
       <h1 style={{ ...styles.pageHeading, marginTop: "6px" }}>
         Ask Previous Buyers
@@ -58,7 +67,8 @@ export default function Messages({
                     A: {item.answer}
                     {item.verified && (
                       <>
-                        {" "}—{" "}
+                        {" "}
+                        —{" "}
                         <span style={{ color: "#16a34a", fontWeight: "700" }}>
                           Verified Buyer ✓
                         </span>

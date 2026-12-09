@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { PRODUCTS } from "./data/products";
 import { styles } from "./styles/styles";
@@ -24,6 +23,12 @@ import ReturnConfirmation from "./pages/ReturnConfirmation";
 import Settings from "./pages/Settings";
 import { TEXT_SIZES } from "./data/settings";
 import Header from "./components/Header";
+import ShoppingCart from "./pages/ShoppingCart";
+import { MAX_QUANTITY } from "./data/productOptions";
+import {
+  CART_KEY, cartItemId, validateCartItem, normalizeCart,
+  addCartItem, updateCartQuantity, removeCartItem, getCartSummary,
+} from "./utils/cart";
 
 const ORDERS_KEY = "shopping-hub-demo-orders";
 const SAMPLE_ORDER_KEY = "shopping-hub-sample-orders";
@@ -73,6 +78,7 @@ const VALID_VIEWS = [
   "login",
   "search",
   "details",
+  "cart",
   "buyingOptions",
   "pickupLocation",
   "deliveryAddress",
@@ -206,6 +212,45 @@ export default function App() {
           product.id === initialNavigation.selectedProductId
       ) || PRODUCTS[0]
   );
+
+  // Shopping cart
+  const [cartItems, setCartItems] = useState(() =>
+    normalizeCart(loadArray(CART_KEY))
+  );
+  const [cartMessage, setCartMessage] = useState("");
+  const cartSummary = getCartSummary(cartItems);
+
+  useEffect(() => {
+    save(CART_KEY, cartItems);
+  }, [cartItems]);
+
+  const handleAddToCart = (selection) => {
+    const item = validateCartItem(selection);
+    if (!item) return;
+    const existing = cartItems.find(
+      (entry) => cartItemId(entry) === cartItemId(item)
+    );
+    const remaining = MAX_QUANTITY - (existing?.quantity ?? 0);
+    setCartItems((previous) => addCartItem(previous, item));
+    setCartMessage(
+      remaining <= 0
+        ? `This option is already at the maximum of ${MAX_QUANTITY} items.`
+        : remaining < item.quantity
+          ? `Added ${remaining} more. The maximum per option is ${MAX_QUANTITY}.`
+          : "Product added to your cart."
+    );
+    setCurrentView("cart");
+  };
+
+  const handleCartQuantityChange = (id, quantity) => {
+    setCartItems((previous) => updateCartQuantity(previous, id, quantity));
+    setCartMessage("");
+  };
+
+  const handleRemoveCartItem = (id) => {
+    setCartItems((previous) => removeCartItem(previous, id));
+    setCartMessage("Product removed from your cart.");
+  };
 
   // Buying and checkout
   const [fulfillmentMethod, setFulfillmentMethod] = useState(
@@ -782,6 +827,7 @@ export default function App() {
         setCurrentView={handleNavigation}
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
+        cartCount={cartSummary.count}
       />
 
       {logoutMessage && (
@@ -902,6 +948,20 @@ export default function App() {
           <ProductDetails
             selectedProduct={selectedProduct}
             setCurrentView={handleNavigation}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {currentView === "cart" && (
+          <ShoppingCart
+            summary={cartSummary}
+            message={cartMessage}
+            onQuantityChange={handleCartQuantityChange}
+            onRemove={handleRemoveCartItem}
+            onContinueShopping={() => {
+              setCartMessage("");
+              handleNavigation("search");
+            }}
           />
         )}
 
